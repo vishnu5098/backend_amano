@@ -30,7 +30,7 @@ links or contact numbers need to change.
    `whatsapp_business_messaging` permission. A temporary token is suitable only
    for initial testing.
 4. Find the **App Secret** in the Meta app settings. Create a separate,
-   unpredictable verification token for `VERIFY_TOKEN`; it is a value you
+   unpredictable verification token for `WHATSAPP_VERIFY_TOKEN`; it is a value you
    choose, not a Meta-issued credential.
 5. Keep the token, phone number ID, app secret, and verification token private.
    Do not put credentials in the website or commit them to the repository.
@@ -53,13 +53,17 @@ current requirements shown in your Meta app.
    | Name | Value |
    | --- | --- |
    | `WHATSAPP_TOKEN` | WhatsApp Cloud API access token |
-   | `PHONE_NUMBER_ID` | Numeric WhatsApp Cloud API Phone Number ID |
-   | `VERIFY_TOKEN` | The private verification token you created |
-   | `META_APP_SECRET` | Meta app secret |
+   | `WHATSAPP_PHONE_NUMBER_ID` | Numeric WhatsApp Cloud API Phone Number ID |
+   | `WHATSAPP_VERIFY_TOKEN` | The private verification token you created |
+   | `WHATSAPP_APP_SECRET` | Meta app secret |
    | `GRAPH_API_VERSION` | A supported Graph API version, formatted `vX.Y` |
 
    Do not prefix these with `NEXT_PUBLIC_` or expose them to the browser. The
    function requires all five values and does not provide hardcoded defaults.
+   For backward compatibility, it also accepts the previous names
+   `PHONE_NUMBER_ID`, `VERIFY_TOKEN`, and `META_APP_SECRET` when the corresponding
+   `WHATSAPP_` variable is unset or empty. Prefer the names in the table for new
+   Vercel configuration.
 4. Deploy the changes through the existing Vercel Git integration or, from a
    CLI already linked to this project, run:
 
@@ -75,11 +79,11 @@ current requirements shown in your Meta app.
 
 1. In the Meta app's WhatsApp **Configuration** (or the WhatsApp configuration
    for the app's use case), enter the deployed HTTPS webhook URL and the exact
-   same `VERIFY_TOKEN` value configured in Vercel.
+   same `WHATSAPP_VERIFY_TOKEN` value configured in Vercel.
 2. Save/verify the callback. Meta sends a GET challenge; the function checks
    `hub.mode` and the verification token, then returns `hub.challenge`.
 3. Subscribe the app to the WhatsApp `messages` webhook field. The POST handler
-   authenticates the raw request body using `META_APP_SECRET` and
+   authenticates the raw request body using `WHATSAPP_APP_SECRET` and
    `X-Hub-Signature-256`.
 4. Confirm the app is connected to the WABA and that the access token has
    `whatsapp_business_messaging`. Use Meta's test recipient flow if the
@@ -89,11 +93,14 @@ current requirements shown in your Meta app.
 
 1. Send `Hi` to the connected business number. Opening a website link alone
    does not trigger a reply; the customer must send a WhatsApp message.
-2. The function should send the welcome message and three reply buttons:
-   Health Insurance, Life Insurance, and Motor Insurance.
-3. Select each button in turn and check that its acknowledgement names the
-   selected category.
-4. Confirm delivery/read-status webhooks do not start a conversation. Check
+2. The function should send `Welcome to Amano Assurance! Please select your
+   insurance requirement.` with three reply buttons: Health Insurance, Life
+   Insurance, and Motor Insurance.
+3. Select each button in turn and confirm the matching acknowledgement:
+   `Thank you for your interest in <category>. Our customer care team will
+   contact you shortly.`
+4. Send `menu` (in any letter case) to show the three options again.
+5. Confirm delivery/read-status webhooks do not start a conversation. Check
    Vercel Function logs for generic errors only; the function does not log
    incoming payloads, phone numbers, tokens, or API response bodies.
 

@@ -15,8 +15,7 @@ MAX_WEBHOOK_BYTES = 1_000_000
 META_REQUEST_TIMEOUT_SECONDS = 5
 
 WELCOME_TEXT = (
-    "Welcome to Amano Assurance!\n\n"
-    "How can we help you today? Please select your insurance enquiry below."
+    "Welcome to Amano Assurance! Please select your insurance requirement."
 )
 
 CATEGORIES = {
@@ -54,9 +53,8 @@ def _confirmation_payload(category):
         "type": "text",
         "text": {
             "body": (
-                "Thank you for choosing Amano Assurance!\n\n"
-                f"Your {category} enquiry has been received successfully. "
-                "Our customer care team will contact you soon to assist you."
+                f"Thank you for your interest in {category}. "
+                "Our customer care team will contact you shortly."
             )
         },
     }
@@ -94,7 +92,10 @@ def _reply_for_message(message):
 
 def _send_cloud_message(recipient, message):
     access_token = os.environ.get("WHATSAPP_TOKEN", "").strip()
-    phone_number_id = os.environ.get("PHONE_NUMBER_ID", "").strip()
+    phone_number_id = (
+        os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+        or os.environ.get("PHONE_NUMBER_ID", "")
+    ).strip()
     api_version = os.environ.get("GRAPH_API_VERSION", "").strip()
 
     if (
@@ -190,7 +191,10 @@ class handler(BaseHTTPRequestHandler):
         )
 
     def do_GET(self):
-        verify_token = os.environ.get("VERIFY_TOKEN", "")
+        verify_token = (
+            os.environ.get("WHATSAPP_VERIFY_TOKEN")
+            or os.environ.get("VERIFY_TOKEN", "")
+        ).strip()
         query = parse_qs(urlparse(self.path).query)
         mode = query.get("hub.mode", [""])[0]
         supplied_token = query.get("hub.verify_token", [""])[0]
@@ -211,7 +215,10 @@ class handler(BaseHTTPRequestHandler):
         self._respond(200, challenge, content_type="text/plain; charset=utf-8")
 
     def do_POST(self):
-        app_secret = os.environ.get("META_APP_SECRET", "")
+        app_secret = (
+            os.environ.get("WHATSAPP_APP_SECRET")
+            or os.environ.get("META_APP_SECRET", "")
+        ).strip()
         if not app_secret:
             logger.error("Meta webhook app secret is not configured.")
             self._respond_json(500, {"error": "Server configuration error."})
